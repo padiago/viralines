@@ -1,42 +1,67 @@
 inventar_problema:
   description: >
-    1. Elige un tema aleatorio (ej. herramientas, comida, juguetes).
-    2. Crea 3 variables (Objeto A, Objeto B, Objeto C).
-    3. Define sus valores numéricos (enteros positivos).
-    4. Escribe 3 ecuaciones:
-        - Ecuación 1: Suma de 3 Objetos A.
-        - Ecuación 2: Objeto A + Objeto B + Objeto B.
-        - Ecuación 3 (La pregunta): Objeto B + Objeto C x Objeto A (¡Ojo a la jerarquía de operaciones!).
-    5. Entrega el resultado con la solución explicada.
+    Crea un acertijo matemático visual viral sobre el tema "{tema}" (si dice "aleatorio",
+    elige tú un tema cotidiano y muy visual como café, hamburguesas, frutas, herramientas o deportes).
+    Sigue estos pasos:
+    1. Define 3 objetos simples y fáciles de ilustrar (Objeto A, Objeto B, Objeto C).
+    2. Asigna a cada objeto un valor entero positivo pequeño (entre 2 y 15).
+    3. Construye exactamente 3 ecuaciones visuales sin medios objetos ni detalles ocultos:
+       - Fila 1: Objeto A + Objeto A + Objeto A = Total_1
+       - Fila 2: Objeto A + Objeto B + Objeto B = Total_2
+       - Fila 3 (La pregunta): Objeto B + Objeto C × Objeto A = ?
+    4. Verifica paso a paso la jerarquía de operaciones (multiplicación antes que suma)
+       y confirma que el resultado final es un entero exacto y sin ambigüedades.
   expected_output: >
-    Un documento de texto con las variables, sus valores y las 3 ecuaciones escritas.
+    Un resumen estructurado en español con:
+    - Tema elegido
+    - Nombres de los 3 objetos y sus valores numéricos
+    - Las 3 ecuaciones exactas con sus totales (y "?" en la tercera)
+    - La solución paso a paso verificada
 
-crear_prompt_visual:
+crear_imagen_viral:
   description: >
-    Toma el acertijo creado por la tarea anterior.
-    1. Escribe un PROMPT detallado en INGLÉS para DALL-E 3.
-       - Estilo: Vectorial plano, fondo blanco, limpio.
-       - Disposición: Vertical.
-       - Describe objetos en filas según las ecuaciones.
-       - Solo números y signos (+, =, ?).
-    
-    2. IMPORTANTE: Una vez tengas el prompt, USA LA HERRAMIENTA "Generador de Imágenes DALL-E 3" 
-    para crear el archivo de imagen real. Pásale el prompt que has escrito.
+    Toma el acertijo exacto de la tarea anterior y realiza lo siguiente:
+    1. Redacta un PROMPT muy detallado en INGLÉS para Nano Banana (generación de imágenes):
+       - Formato cuadrado (1:1) optimizado para X/Twitter, diseño de infografía limpia y moderna.
+       - Fondo liso color crema claro o blanco roto, con una tarjeta centrada y bordes limpios.
+       - Estilo: ilustración vectorial plana minimalista, colores vivos y alto contraste.
+       - Muestra exactamente 3 filas horizontales bien alineadas:
+         * Fila 1: [Objeto A] + [Objeto A] + [Objeto A] = [Total_1]
+         * Fila 2: [Objeto A] + [Objeto B] + [Objeto B] = [Total_2]
+         * Fila 3: [Objeto B] + [Objeto C] × [Objeto A] = ?
+       - Los signos matemáticos (+, ×, =, ?) y los números deben ser grandes, oscuros y 100% legibles.
+       - Prohibido incluir la respuesta o texto largo explicativo en la imagen.
+    2. OBLIGATORIO: Llama a la herramienta "Generador de Imagenes Nano Banana" pasándole el prompt en inglés.
+    3. Devuelve la ruta exacta del archivo .png que devolvió la herramienta.
   expected_output: >
-    La ruta del archivo de imagen generado (ej. viral_puzzle_2023...png).
+    La ruta exacta del archivo .png generado (por ejemplo: output/viral_puzzle_20261130_163000.png)
+    junto con el prompt utilizado.
 
-redactar_caption:
+redactar_tuit:
   description: >
-    Usando el acertijo matemático original y la imagen generada, escribe el texto para la publicación.
-    
-    Debes generar dos versiones:
-    1. Versión Instagram: Con emojis, saltos de línea y hashtags relevantes (#BrainTeaser, #Puzzle, etc).
-    2. Versión Twitter (X): Corta, directa y provocativa.
-    
-    Incluye la PREGUNTA final clara, pero NO des la solución en el texto visible (ponla abajo del todo oculta como "Spoiler").
-    
-    3. IMPORTANTE: Usa la herramienta "Notificador de Telegram".
-       - En 'ruta_imagen', pon el nombre del archivo .png que generó el Director Creativo.
-       - En 'texto_caption', pon el texto que acabas de redactar.
+    Usando el acertijo y la ruta de la imagen generada:
+    1. Redacta UN ÚNICO tuit listo para publicar en X (Twitter), en español:
+       - Longitud MÁXIMA estricta: 260 caracteres (incluyendo espacios, emojis y hashtags).
+       - Incluye un gancho atractivo que invite a comentar la respuesta, sin revelar la solución.
+       - Usa como máximo 2 hashtags relevantes (por ejemplo #Acertijo #RetoMental).
+    2. Incluye aparte un bloque con la solución para registro interno y Telegram (NUNCA dentro del tuit).
   expected_output: >
-    Confirmación de que el mensaje ha llegado a Telegram.
+    Texto estructurado exactamente con estas 3 secciones:
+    TUIT: <texto del tuit de máximo 260 caracteres>
+    IMAGEN: <ruta exacta del archivo .png>
+    SOLUCION: <explicación breve de la solución>
+
+publicar_tuit:
+  description: >
+    Usando el tuit, la ruta de imagen y la solución de la tarea anterior:
+    1. Llama a la herramienta "Publicar en X (Twitter)" pasando:
+       - texto_tuit: únicamente el texto del tuit (máximo 280 caracteres, sin la palabra "TUIT:" ni la solución).
+       - ruta_imagen: la ruta exacta del archivo .png generado.
+       Si la herramienta indica que el texto supera 280 caracteres, acórtalo y vuelve a intentarlo.
+    2. Llama opcionalmente a la herramienta "Notificador de Telegram" pasando:
+       - ruta_imagen: la ruta exacta del archivo .png.
+       - texto_caption: resumen breve con el tuit publicado, el enlace/estado de X y la solución.
+       (Si Telegram no está configurado en .env, la herramienta avisará sin provocar error.)
+  expected_output: >
+    Confirmación final con: ruta de la imagen, tuit publicado, enlace o estado en X (o modo DRY_RUN),
+    solución del acertijo y estado de la notificación en Telegram.
