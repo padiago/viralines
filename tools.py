@@ -19,10 +19,14 @@ load_dotenv(BASE_DIR / ".env")
 _NO_TEXT_GUARDRAIL = (
     " Strictly NO text, NO letters, NO numbers, NO labels, NO typography, "
     "NO captions, NO watermarks anywhere in the image. Pure clean editorial vector "
-    "illustration, isolated on a transparent background, no solid backdrop."
+    "illustration, isolated on a pure solid white background (#FFFFFF), clean flat "
+    "white backdrop, NO checkerboard, NO grid."
 )
 
-_TRANSPARENT_BG_GUARDRAIL = " Isolated on a transparent background, no solid backdrop."
+_WHITE_BG_GUARDRAIL = (
+    " Isolated on a pure solid white background (#FFFFFF), clean flat white backdrop, "
+    "NO checkerboard, NO grid."
+)
 
 _MIME_TO_EXT = {
     "image/png": ".png",
@@ -59,8 +63,8 @@ def generar_imagen_nano_banana(prompt: str) -> str:
     clean_prompt = prompt.strip()
     if "no text" not in clean_prompt.lower():
         clean_prompt = f"{clean_prompt}.{_NO_TEXT_GUARDRAIL}"
-    elif "transparent background" not in clean_prompt.lower():
-        clean_prompt = f"{clean_prompt}.{_TRANSPARENT_BG_GUARDRAIL}"
+    elif "no checkerboard" not in clean_prompt.lower():
+        clean_prompt = f"{clean_prompt}.{_WHITE_BG_GUARDRAIL}"
 
     print(f"🎨 Generating clean illustration with Nano Banana ({model_name}): {clean_prompt[:75]}...")
 

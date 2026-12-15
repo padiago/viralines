@@ -201,6 +201,7 @@ def build_infographic_html(
     height: 100%;
     object-fit: contain;
     background: transparent;
+    mix-blend-mode: multiply;
     display: block;
   }}
 

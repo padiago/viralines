@@ -30,8 +30,9 @@ class InfografiaCursed(BaseModel):
         description=(
             "Detailed English prompt for Nano Banana describing ONLY the central "
             "illustration in a clean flat vector or minimalist editorial style, "
-            "explicitly stating 'isolated on a transparent background, no solid backdrop' "
-            "and 'NO text, NO letters, NO numbers, NO labels, NO typography, NO watermarks'."
+            "explicitly stating 'isolated on a pure solid white background (#FFFFFF), "
+            "clean flat white backdrop, NO checkerboard, NO grid' and 'NO text, NO letters, "
+            "NO numbers, NO labels, NO typography, NO watermarks'."
         ),
     )
     caption_x: str = Field(

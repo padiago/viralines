@@ -23,7 +23,7 @@ Proposed X caption:
 
 Inspect the attached PNG image closely and strictly evaluate these 3 criteria:
 1. Typography & Layout: Is any text (title, subtitle, or diagram labels) clipped, overflowing, overlapping, cramped, or illegible?
-2. Central Illustration Quality: Does the central AI illustration have severe visual artifacts, unintentional grotesque distortions, or garbled/unwanted text, letters, or numbers embedded inside the artwork?
+2. Central Illustration Quality: Does the central AI illustration have severe visual artifacts, fake grey-and-white checkerboard/grid backgrounds, unintentional grotesque distortions, or garbled/unwanted text, letters, or numbers embedded inside the artwork?
 3. Comedy, Language & Caption Fit: Is all copy in natural, sharp, dry-humor English? Does the joke/diagram make instant sense and pair well with the caption? Also verify the caption is punchy (<= 240 characters) and contains NO hashtags (#).
 
 Decision rules:

@@ -18,7 +18,7 @@ from tools import enviar_foto_telegram, enviar_texto_telegram
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"
-load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / ".env", override=True)
 
 logging.basicConfig(
     level=logging.INFO,
