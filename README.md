@@ -1,36 +1,37 @@
-# Generador de Infografías Cursed (CrewAI + Gemini + Nano Banana + Playwright + Telegram + X)
+# Máquina Autónoma de Infografías Cursed (CrewAI + Gemini + Nano Banana + Playwright + QA + X + Telegram)
 
-Sistema modular con **CrewAI** que crea infografías cursed, diagramas absurdos y consejos inútiles con humor irónico sobre el ecosistema de Google (**Gemini** + **Nano Banana**), renderiza el cartel final en **HTML + CSS con Playwright** y lo envía por **Telegram** para aprobación humana (*human-in-the-loop*). La publicación en **X (Twitter)** vive en un script desacoplado (`publish_x.py`).
+Pipeline 100% autónomo listo para ejecutarse localmente o a diario en **GitHub Actions**:
 
-## Arquitectura del flujo (`main.py`)
+1. **Generación (`main.py` -> CrewAI + Gemini + Nano Banana + Playwright)**:
+   - `guionista_cursed` (`models.py` `InfografiaCursed`): genera JSON estricto (`titulo`, `subtitulo`, `etiquetas`, `prompt_imagen_limpia`, `caption_x`).
+   - `director_arte` (`tools.py`): genera únicamente la ilustración limpia sin texto usando **Nano Banana** (`google-genai`).
+   - `maquetador_editorial` (`renderer.py`): renderiza el cartel editorial (`1080x1350` o `1080x1080`) en HTML+CSS con **Playwright** (Chromium headless).
+2. **Auditoría Visual Multimodal (`qa_visual.py`, hasta 3 intentos)**:
+   - Gemini multimodal analiza el PNG final + `caption_x` y devuelve `ResultadoQA(aprobado, motivo)`.
+   - Si rechaza (`aprobado=False`), registra el motivo y reintenta pasando el feedback al Crew (máximo 3 intentos).
+   - Si falla los 3 intentos, **NO** publica en X y envía una alerta de texto a **Telegram** con el último motivo.
+3. **Publicación en X y aviso en Telegram (`publish_x.py` + `tools.py`)**:
+   - Si QA aprueba, publica directamente en **X** (`tweepy` v1.1 media + v2 tweet) y envía la foto por **Telegram** con `"Publicado en X: <URL>"`.
+   - Con `DRY_RUN=true` (o `--dry-run`) ejecuta todo el flujo de prueba sin publicar en X.
 
-1. **`guionista_cursed`** (`config/agents.yaml` + `models.py`): genera salida JSON estricta validada con Pydantic (`InfografiaCursed`) mediante `output_pydantic`: `titulo`, `subtitulo`, `etiquetas` (3-4), `prompt_imagen_limpia` (en inglés, sin texto) y `caption_x`.
-2. **`director_arte`** (`tools.py`): invoca **Nano Banana** (`google-genai`) para generar únicamente la ilustración central limpia sin texto ni números.
-3. **`maquetador_editorial`** (`renderer.py` + `tools.py`): inyecta el JSON y la ilustración en base64 dentro de una plantilla editorial HTML+CSS (`1080x1350` o `1080x1080`) y captura el PNG final con **Playwright** (Chromium headless).
-4. **`notificador_telegram`** (`tools.py`): envía el PNG final renderizado junto con el `caption_x` a **Telegram** para revisión manual.
-
-## Publicación manual en X (`publish_x.py`)
-
-Desacoplada del Crew (compatible con Free Tier: sube media vía API v1.1 y publica el tweet vía API v2 con `tweepy`):
-
-```powershell
-# Validar sin publicar
-.\venv\Scripts\python.exe publish_x.py --imagen output/infografia_cursed_YYYYMMDD_HHMMSS.png --desde-guion --dry-run
-
-# Publicar tras aprobar en Telegram (usando el caption guardado en output/ultimo_guion.json)
-.\venv\Scripts\python.exe publish_x.py --imagen output/infografia_cursed_YYYYMMDD_HHMMSS.png --desde-guion
-
-# O especificando texto manual
-.\venv\Scripts\python.exe publish_x.py --imagen output/infografia_cursed_YYYYMMDD_HHMMSS.png --texto "Tu texto aquí"
-```
-
-## Instalación y ejecución
+## Ejecución local
 
 ```powershell
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
 .\venv\Scripts\python.exe -m playwright install chromium
 
-# Generar borrador y enviarlo a Telegram
+# Prueba local segura sin publicar en X
+.\venv\Scripts\python.exe main.py --dry-run
+
+# Publicación autónoma real (asegúrate de tener DRY_RUN=false en .env)
 .\venv\Scripts\python.exe main.py
-.\venv\Scripts\python.exe main.py --tema "reuniones de trabajo innecesarias" --formato portrait
 ```
+
+## Despliegue en GitHub Actions
+
+El workflow [`.github/workflows/daily_post.yml`](.github/workflows/daily_post.yml) se ejecuta todos los días a las **11:00 UTC** (12:00 hora España invierno / 13:00 verano) y también permite ejecución manual desde la pestaña **Actions** (`workflow_dispatch`, incluso con opción `dry_run`).
+
+Configura estos **Repository Secrets** en GitHub (`Settings -> Secrets and variables -> Actions`):
+- **Obligatorios**: `GEMINI_API_KEY`, `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET`
+- **Recomendados (Telegram)**: `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`
+- **Opcionales**: `GEMINI_MODEL`, `GEMINI_IMAGE_MODEL`, `GEMINI_QA_MODEL`, `DRY_RUN`

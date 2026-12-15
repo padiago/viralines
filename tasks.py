@@ -38,12 +38,3 @@ class ViralTasks:
             agent=agent,
             context=context_tasks,
         )
-
-    def task_enviar_borrador_telegram(self, agent, context_tasks) -> Task:
-        return Task(
-            description=self.config["enviar_borrador_telegram"]["description"],
-            expected_output=self.config["enviar_borrador_telegram"]["expected_output"],
-            agent=agent,
-            context=context_tasks,
-            output_file=str(BASE_DIR / "output" / "ultimo_reporte.txt"),
-        )

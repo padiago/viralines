@@ -5,7 +5,6 @@ import yaml
 from crewai import Agent, LLM
 
 from tools import (
-    enviar_telegram,
     generar_imagen_nano_banana,
     renderizar_infografia_html,
 )
@@ -14,15 +13,15 @@ BASE_DIR = Path(__file__).resolve().parent
 
 
 def _build_gemini_llm() -> LLM:
-    api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
     if not api_key:
         raise RuntimeError(
             "Falta GEMINI_API_KEY (o GOOGLE_API_KEY) en el archivo .env para conectar con Google Gemini."
         )
 
-    raw_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+    raw_model = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
     model_name = raw_model if "/" in raw_model else f"gemini/{raw_model}"
-    temperature = float(os.getenv("GEMINI_TEMPERATURE", "0.7"))
+    temperature = float((os.getenv("GEMINI_TEMPERATURE") or "0.7").strip())
 
     return LLM(
         model=model_name,
@@ -68,15 +67,4 @@ class ViralAgents:
             allow_delegation=False,
             llm=self.llm,
             tools=[renderizar_infografia_html],
-        )
-
-    def notificador_telegram_agent(self) -> Agent:
-        return Agent(
-            role=self.config["notificador_telegram"]["role"],
-            goal=self.config["notificador_telegram"]["goal"],
-            backstory=self.config["notificador_telegram"]["backstory"],
-            verbose=True,
-            allow_delegation=False,
-            llm=self.llm,
-            tools=[enviar_telegram],
         )

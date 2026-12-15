@@ -68,3 +68,31 @@ class InfografiaCursed(BaseModel):
                 f"caption_x supera el límite de 280 caracteres ({len(value)})."
             )
         return value
+
+
+class ResultadoQA(BaseModel):
+    """Resultado estructurado de la auditoría visual multimodal con Gemini."""
+
+    aprobado: bool = Field(
+        ...,
+        description=(
+            "True únicamente si la infografía está lista para publicarse sin fallos "
+            "visuales ni de concepto; False si debe regenerarse."
+        ),
+    )
+    motivo: str = Field(
+        ...,
+        description=(
+            "Explicación breve y accionable en español del veredicto. Si aprobado=False, "
+            "detalla qué falló (texto cortado/solapado, artefactos, texto roto en la "
+            "ilustración o desconexión con el caption) para corregirlo en el siguiente intento."
+        ),
+    )
+
+    @field_validator("motivo")
+    @classmethod
+    def validar_motivo_no_vacio(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("motivo no puede estar vacío.")
+        return cleaned

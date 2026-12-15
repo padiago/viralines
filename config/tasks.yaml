@@ -5,11 +5,14 @@ crear_guion_cursed:
     productividad falsa, reuniones de trabajo, dormir tarde, café, relaciones modernas,
     ahorro imposible o supervivencia adulta).
 
+    Feedback de auditoría QA de intentos anteriores (si existe, corrígelo estrictamente):
+    {feedback_qa}
+
     Requisitos obligatorios para cada campo del JSON estructurado:
-    1. titulo: Corto, serio en apariencia pero absurdo (máx. ~60 caracteres).
+    1. titulo: Corto, serio en apariencia pero absurdo (máx. ~55 caracteres para que nunca se corte).
     2. subtitulo: Bajada irónica en tono de manual oficial o estudio técnico (1 frase breve).
     3. etiquetas: Exactamente 3 o 4 etiquetas/puntos cortos y muy irónicos para el diagrama
-       (cada punto de 4 a 12 palabras, directo y gracioso).
+       (cada punto de 4 a 10 palabras, directo y gracioso, para garantizar maquetación limpia).
     4. prompt_imagen_limpia: Prompt en INGLÉS para Nano Banana describiendo SOLO la
        ilustración central que acompañará al diagrama.
        - Estilo: clean flat vector or minimalist editorial illustration, crisp lines,
@@ -25,6 +28,7 @@ crear_guion_cursed:
 generar_ilustracion_limpia:
   description: >
     Toma el campo "prompt_imagen_limpia" del guion estructurado de la tarea anterior.
+    Ten también en cuenta el feedback de QA anterior si aplica: {feedback_qa}
     1. Verifica que el prompt esté en inglés y deje explícito que NO debe incluir texto,
        letras, números ni etiquetas.
     2. OBLIGATORIO: Llama a la herramienta "Generador de Imagenes Nano Banana" con ese prompt.
@@ -46,16 +50,3 @@ renderizar_infografia_final:
   expected_output: >
     La ruta exacta de la infografía PNG final renderizada con Playwright
     (por ejemplo: output/infografia_cursed_20261215_183005.png).
-
-enviar_borrador_telegram:
-  description: >
-    Usando la ruta de la infografía PNG final renderizada con Playwright (NO la ilustración
-    limpia sin texto) y el campo "caption_x" del guion original:
-    1. OBLIGATORIO: Llama a la herramienta "Notificador de Telegram" pasando:
-       - ruta_imagen: la ruta exacta del PNG final renderizado con Playwright.
-       - texto_caption: el caption_x propuesto acompañado de una breve línea indicando la
-         ruta del archivo final para aprobar y publicar luego con publish_x.py.
-    2. NO publiques nada en X; solo entrega el resumen final para revisión humana.
-  expected_output: >
-    Resumen final con: ruta del PNG final renderizado, caption_x propuesto y estado del
-    envío a Telegram.

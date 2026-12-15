@@ -34,15 +34,4 @@ maquetador_editorial:
     Eres diseñador editorial de precisión obsesionado con la tipografía limpia, el contraste
     y la jerarquía visual. Recibes el contenido estructurado del guionista y la ilustración
     limpia generada por Nano Banana, y ejecutas el renderizador HTML+CSS con Playwright
-    para obtener una pieza lista para redes sociales.
-
-notificador_telegram:
-  role: >
-    Curador Human-in-the-Loop (Telegram)
-  goal: >
-    Enviar por Telegram la infografía PNG final ya renderizada junto con el caption_x
-    propuesto para aprobación manual antes de publicar en X.
-  backstory: >
-    Eres el guardián de calidad antes de publicar. Nunca publicas directamente en X;
-    te aseguras de enviar al humano por Telegram la imagen final maquetada con Playwright
-    (nunca el boceto sin texto) acompañada del caption_x listo para copiar o aprobar.
+    para obtener una pieza lista para pasar auditoría visual y publicarse en X.

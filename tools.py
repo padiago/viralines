@@ -30,11 +30,11 @@ _MIME_TO_EXT = {
 
 
 def _get_gemini_api_key() -> str | None:
-    return os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    return (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip() or None
 
 
-def _resolve_image_path(ruta_imagen: str) -> Path:
-    cleaned = ruta_imagen.strip().strip('"').strip("'")
+def _resolve_image_path(ruta_imagen: str | Path) -> Path:
+    cleaned = str(ruta_imagen).strip().strip('"').strip("'")
     candidate = Path(cleaned)
     if candidate.is_file():
         return candidate
@@ -51,7 +51,7 @@ def generar_imagen_nano_banana(prompt: str) -> str:
     if not api_key:
         return "Error: Falta GEMINI_API_KEY o GOOGLE_API_KEY en el archivo .env."
 
-    model_name = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image").strip()
+    model_name = (os.getenv("GEMINI_IMAGE_MODEL") or "gemini-3.1-flash-image").strip()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     clean_prompt = prompt.strip()
@@ -124,7 +124,7 @@ def renderizar_infografia_html(
             f"Error: Se requieren entre 3 y 4 etiquetas para la infografía (recibidas: {len(parsed_labels)})."
         )
 
-    formato = os.getenv("INFOGRAPHIC_FORMAT", "portrait").strip().lower()
+    formato = (os.getenv("INFOGRAPHIC_FORMAT") or "portrait").strip().lower()
     if formato not in ("portrait", "square"):
         formato = "portrait"
 
@@ -142,14 +142,13 @@ def renderizar_infografia_html(
         return f"Error al renderizar la infografía con Playwright: {exc}"
 
 
-@tool("Notificador de Telegram")
-def enviar_telegram(ruta_imagen: str, texto_caption: str) -> str:
-    """Envía la infografía PNG final y el caption propuesto a Telegram para revisión humana antes de publicar en X."""
-    token = os.getenv("TELEGRAM_TOKEN", "").strip()
-    chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+def enviar_foto_telegram(ruta_imagen: str | Path, texto_caption: str) -> str:
+    """Envía una foto local con texto informativo a Telegram si hay credenciales configuradas."""
+    token = (os.getenv("TELEGRAM_TOKEN") or "").strip()
+    chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
 
     if not token or not chat_id:
-        return "Telegram no configurado en .env; notificación de revisión omitida."
+        return "Telegram no configurado; notificación con foto omitida."
 
     img_path = _resolve_image_path(ruta_imagen)
     if not img_path.is_file():
@@ -165,8 +164,34 @@ def enviar_telegram(ruta_imagen: str, texto_caption: str) -> str:
             resp = requests.post(url, data=payload, files=files, timeout=30)
 
         if resp.status_code == 200:
-            return "Borrador enviado a Telegram con éxito para tu visto bueno."
+            return "Notificación con foto enviada a Telegram con éxito."
         return f"Error Telegram ({resp.status_code}): {resp.text}"
 
     except Exception as exc:
-        return f"Error enviando a Telegram: {exc}"
+        return f"Error enviando foto a Telegram: {exc}"
+
+
+def enviar_texto_telegram(mensaje: str) -> str:
+    """Envía un mensaje de texto simple a Telegram (p. ej. alertas de fallo de QA)."""
+    token = (os.getenv("TELEGRAM_TOKEN") or "").strip()
+    chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
+
+    if not token or not chat_id:
+        return "Telegram no configurado; alerta de texto omitida."
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = {"chat_id": chat_id, "text": mensaje.strip()[:4000]}
+
+    try:
+        resp = requests.post(url, data=payload, timeout=30)
+        if resp.status_code == 200:
+            return "Alerta de texto enviada a Telegram con éxito."
+        return f"Error Telegram ({resp.status_code}): {resp.text}"
+    except Exception as exc:
+        return f"Error enviando texto a Telegram: {exc}"
+
+
+@tool("Notificador de Telegram")
+def enviar_telegram(ruta_imagen: str, texto_caption: str) -> str:
+    """Herramienta CrewAI para enviar una imagen PNG local y un texto a Telegram."""
+    return enviar_foto_telegram(ruta_imagen, texto_caption)

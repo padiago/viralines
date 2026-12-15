@@ -1,5 +1,6 @@
 import base64
 import html
+import json
 import mimetypes
 from datetime import datetime
 from pathlib import Path
@@ -9,6 +10,7 @@ from playwright.sync_api import sync_playwright
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"
+LAST_RENDER_FILE = OUTPUT_DIR / "ultimo_render.json"
 
 FORMATS: dict[str, tuple[int, int]] = {
     "portrait": (1080, 1350),
@@ -333,4 +335,40 @@ def renderizar_infografia(
         finally:
             browser.close()
 
+    if output_path is None:
+        try:
+            rel_path = final_path.relative_to(BASE_DIR).as_posix()
+        except ValueError:
+            rel_path = final_path.as_posix()
+        LAST_RENDER_FILE.write_text(
+            json.dumps({"ruta_png_final": rel_path}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
     return final_path
+
+
+def reset_last_rendered_png() -> None:
+    """Limpia el puntero al último PNG renderizado antes de iniciar un nuevo intento."""
+    if LAST_RENDER_FILE.exists():
+        LAST_RENDER_FILE.unlink()
+
+
+def get_last_rendered_png() -> Path | None:
+    """Devuelve la ruta del último PNG renderizado por Playwright si existe en disco."""
+    if not LAST_RENDER_FILE.is_file():
+        return None
+    try:
+        data = json.loads(LAST_RENDER_FILE.read_text(encoding="utf-8"))
+        raw_path = str(data.get("ruta_png_final", "")).strip()
+        if not raw_path:
+            return None
+        candidate = Path(raw_path)
+        if candidate.is_file():
+            return candidate
+        rel_candidate = BASE_DIR / raw_path
+        if rel_candidate.is_file():
+            return rel_candidate
+    except Exception:
+        return None
+    return None
