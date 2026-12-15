@@ -57,7 +57,7 @@ def _get_qa_model() -> str:
     model = (
         os.getenv("GEMINI_QA_MODEL")
         or os.getenv("GEMINI_MODEL")
-        or "gemini-3.8-flash"
+        or "gemini-4-hydrogen"
     ).strip()
     if "/" in model:
         model = model.split("/", 1)[1]
@@ -97,7 +97,7 @@ def auditar_infografia(
             prompt,
         ],
         config=types.GenerateContentConfig(
-            temperature=0.1,
+            temperature=0.0,  # Hardcoded deterministic QA; never inherits GEMINI_TEMPERATURE
             response_mime_type="application/json",
             response_schema=ResultadoQA,
         ),

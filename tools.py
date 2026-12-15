@@ -19,8 +19,10 @@ load_dotenv(BASE_DIR / ".env")
 _NO_TEXT_GUARDRAIL = (
     " Strictly NO text, NO letters, NO numbers, NO labels, NO typography, "
     "NO captions, NO watermarks anywhere in the image. Pure clean editorial vector "
-    "illustration on a plain solid neutral light background."
+    "illustration, isolated on a transparent background, no solid backdrop."
 )
+
+_TRANSPARENT_BG_GUARDRAIL = " Isolated on a transparent background, no solid backdrop."
 
 _MIME_TO_EXT = {
     "image/png": ".png",
@@ -51,12 +53,14 @@ def generar_imagen_nano_banana(prompt: str) -> str:
     if not api_key:
         return "Error: Missing GEMINI_API_KEY or GOOGLE_API_KEY in .env."
 
-    model_name = (os.getenv("GEMINI_IMAGE_MODEL") or "gemini-3.1-flash-image").strip()
+    model_name = (os.getenv("GEMINI_IMAGE_MODEL") or "gemini-nano-banana-3").strip()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     clean_prompt = prompt.strip()
     if "no text" not in clean_prompt.lower():
         clean_prompt = f"{clean_prompt}.{_NO_TEXT_GUARDRAIL}"
+    elif "transparent background" not in clean_prompt.lower():
+        clean_prompt = f"{clean_prompt}.{_TRANSPARENT_BG_GUARDRAIL}"
 
     print(f"🎨 Generating clean illustration with Nano Banana ({model_name}): {clean_prompt[:75]}...")
 

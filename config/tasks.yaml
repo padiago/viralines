@@ -19,9 +19,12 @@ crear_guion_cursed:
     4. prompt_imagen_limpia: Detailed ENGLISH prompt for Nano Banana describing ONLY the
        central illustration that accompanies the diagram.
        - Style: clean flat vector or minimalist editorial illustration, crisp lines,
-         muted vintage palette with one bold accent color, plain solid warm light neutral background.
-       - ABSOLUTE RULE: Explicitly state "NO text, NO letters, NO numbers, NO labels,
-         NO typography, NO watermarks". The illustration must contain ZERO text of any kind.
+         muted vintage palette with one bold accent color, isolated on a transparent
+         background, no solid backdrop.
+       - ABSOLUTE RULES: You MUST always include the exact phrase "isolated on a
+         transparent background, no solid backdrop" AND explicitly state "NO text,
+         NO letters, NO numbers, NO labels, NO typography, NO watermarks". The
+         illustration must contain ZERO text of any kind.
     5. caption_x: Short, punchy, dry-humor English post caption for X (Twitter).
        - STRICT maximum length: 240 characters (well under X's 280-char limit).
        - STRICT rule: NO hashtags (#) anywhere in the caption.
@@ -35,7 +38,8 @@ generar_ilustracion_limpia:
   description: >
     Take the "prompt_imagen_limpia" field from the structured script in the previous task.
     Also account for any prior QA feedback if applicable: {feedback_qa}
-    1. Verify the prompt is in English and explicitly forbids text, letters, numbers, and labels.
+    1. Verify the prompt is in English, explicitly specifies "isolated on a transparent
+       background, no solid backdrop", and forbids text, letters, numbers, and labels.
     2. MANDATORY: Call the tool "Nano Banana Image Generator" with that prompt.
     3. Return only the exact file path of the generated clean illustration (for example:
        output/ilustracion_limpia_20261215_183000.png).

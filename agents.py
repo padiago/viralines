@@ -19,7 +19,7 @@ def _build_gemini_llm() -> LLM:
             "Missing GEMINI_API_KEY (or GOOGLE_API_KEY) in .env to connect to Google Gemini."
         )
 
-    raw_model = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
+    raw_model = (os.getenv("GEMINI_MODEL") or "gemini-4-hydrogen").strip()
     model_name = raw_model if "/" in raw_model else f"gemini/{raw_model}"
     temperature = float((os.getenv("GEMINI_TEMPERATURE") or "0.7").strip())
 
