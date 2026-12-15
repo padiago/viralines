@@ -1,4 +1,5 @@
 .env
+.new_refresh_token
 venv/
 __pycache__/
 output/
