@@ -12,54 +12,70 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 
-def run(tema: str = "aleatorio", dry_run: bool = False):
-    if dry_run:
-        os.environ["DRY_RUN"] = "true"
-
+def run(tema: str = "aleatorio", formato: str = "portrait"):
     if not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
         raise SystemExit(
             "❌ Falta GEMINI_API_KEY (o GOOGLE_API_KEY) en .env. "
             "Consigue una en Google AI Studio (https://aistudio.google.com/) y añádela a .env."
         )
 
+    os.environ["INFOGRAPHIC_FORMAT"] = formato
     (BASE_DIR / "output").mkdir(parents=True, exist_ok=True)
 
     agents = ViralAgents()
     tasks = ViralTasks()
 
-    matematico = agents.matematico_agent()
+    guionista = agents.guionista_cursed_agent()
     director = agents.director_creativo_agent()
-    redactor = agents.redactor_social_agent()
-    publicador = agents.publicador_twitter_agent()
+    maquetador = agents.maquetador_editorial_agent()
+    notificador = agents.notificador_telegram_agent()
 
-    tarea_logica = tasks.task_inventar_problema(matematico)
-    tarea_imagen = tasks.task_crear_imagen_viral(director, tarea_logica)
-    tarea_tuit = tasks.task_redactar_tuit(redactor, [tarea_logica, tarea_imagen])
-    tarea_publicar = tasks.task_publicar_tuit(
-        publicador, [tarea_logica, tarea_imagen, tarea_tuit]
+    tarea_guion = tasks.task_crear_guion_cursed(guionista)
+    tarea_ilustracion = tasks.task_generar_ilustracion_limpia(director, tarea_guion)
+    tarea_render = tasks.task_renderizar_infografia_final(
+        maquetador, [tarea_guion, tarea_ilustracion]
+    )
+    tarea_telegram = tasks.task_enviar_borrador_telegram(
+        notificador, [tarea_guion, tarea_render]
     )
 
     equipo = Crew(
-        agents=[matematico, director, redactor, publicador],
-        tasks=[tarea_logica, tarea_imagen, tarea_tuit, tarea_publicar],
+        agents=[guionista, director, maquetador, notificador],
+        tasks=[tarea_guion, tarea_ilustracion, tarea_render, tarea_telegram],
         verbose=True,
         process=Process.sequential,
     )
 
-    modo = "DRY_RUN (simulación)" if os.getenv("DRY_RUN", "false").lower() in ("1", "true", "yes", "si", "sí") else "PRODUCCIÓN (X/Twitter)"
-    print(f"🤖 Iniciando máquina de virales | Tema: {tema} | Modo: {modo}")
+    print(
+        f"🧪 Generando infografía cursed | Tema: {tema} | Formato: {formato} | Revisión: Telegram"
+    )
     resultado = equipo.kickoff(inputs={"tema": tema})
 
     print("\n########################")
-    print("## PROCESO TERMINADO ##")
+    print("## BORRADOR GENERADO  ##")
     print("########################\n")
     print(resultado)
+    print(
+        "\n👉 Cuando apruebes el borrador en Telegram, publícalo en X manualmente con:\n"
+        "   .\\venv\\Scripts\\python.exe publish_x.py --imagen <ruta_png_final> --desde-guion\n"
+    )
     return resultado
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Máquina autónoma de acertijos virales para X (Twitter)")
-    parser.add_argument("--tema", default="aleatorio", help="Tema del acertijo (por defecto: aleatorio)")
-    parser.add_argument("--dry-run", action="store_true", help="Ejecuta todo sin publicar en X (Twitter)")
+    parser = argparse.ArgumentParser(
+        description="Generador CrewAI de infografías cursed con Gemini, Nano Banana, Playwright y Telegram."
+    )
+    parser.add_argument(
+        "--tema",
+        default="aleatorio",
+        help="Tema irónico para la infografía (por defecto: aleatorio)",
+    )
+    parser.add_argument(
+        "--formato",
+        choices=["portrait", "square"],
+        default=os.getenv("INFOGRAPHIC_FORMAT", "portrait"),
+        help="Dimensiones del PNG final: portrait (1080x1350) o square (1080x1080)",
+    )
     args = parser.parse_args()
-    run(tema=args.tema, dry_run=args.dry_run)
+    run(tema=args.tema, formato=args.formato)

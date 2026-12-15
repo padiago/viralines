@@ -1,37 +1,36 @@
-# Máquina Autónoma de Virales (CrewAI + Google Gemini + Nano Banana + X/Twitter)
+# Generador de Infografías Cursed (CrewAI + Gemini + Nano Banana + Playwright + Telegram + X)
 
-Sistema multi-agente en CrewAI que diseña acertijos matemáticos virales, genera su ilustración con **Nano Banana** (Google Gemini Image), redacta el tuit perfecto y lo publica de forma autónoma en **X (Twitter)**.
+Sistema modular con **CrewAI** que crea infografías cursed, diagramas absurdos y consejos inútiles con humor irónico sobre el ecosistema de Google (**Gemini** + **Nano Banana**), renderiza el cartel final en **HTML + CSS con Playwright** y lo envía por **Telegram** para aprobación humana (*human-in-the-loop*). La publicación en **X (Twitter)** vive en un script desacoplado (`publish_x.py`).
 
-## Agentes (`config/agents.yaml` y `config/tasks.yaml`)
+## Arquitectura del flujo (`main.py`)
 
-1. **Diseñador de Acertijos Lógicos (`matematico`)**: crea 3 ecuaciones visuales con jerarquía de operaciones y solución verificada.
-2. **Director Creativo Visual (`director_arte`)**: redacta el prompt en inglés y genera la imagen PNG con **Nano Banana** (`google-genai`).
-3. **Redactor Viral para X (`redactor_social`)**: escribe el tuit (< 260 caracteres) sin revelar la respuesta.
-4. **Community Manager Autónomo (`publicador_twitter`)**: valida imagen y longitud, publica en **X (Twitter)** y opcionalmente avisa por **Telegram**.
+1. **`guionista_cursed`** (`config/agents.yaml` + `models.py`): genera salida JSON estricta validada con Pydantic (`InfografiaCursed`) mediante `output_pydantic`: `titulo`, `subtitulo`, `etiquetas` (3-4), `prompt_imagen_limpia` (en inglés, sin texto) y `caption_x`.
+2. **`director_arte`** (`tools.py`): invoca **Nano Banana** (`google-genai`) para generar únicamente la ilustración central limpia sin texto ni números.
+3. **`maquetador_editorial`** (`renderer.py` + `tools.py`): inyecta el JSON y la ilustración en base64 dentro de una plantilla editorial HTML+CSS (`1080x1350` o `1080x1080`) y captura el PNG final con **Playwright** (Chromium headless).
+4. **`notificador_telegram`** (`tools.py`): envía el PNG final renderizado junto con el `caption_x` a **Telegram** para revisión manual.
 
-## Configuración rápida
+## Publicación manual en X (`publish_x.py`)
 
-1. Copia `.env.example` a `.env` (o completa las variables en tu `.env` actual):
-   - **`GEMINI_API_KEY`**: consíguela gratis/con cuota en [Google AI Studio](https://aistudio.google.com/).
-     - `GEMINI_MODEL`: modelo de texto para los agentes (por defecto `gemini-3.8-flash`; también puedes usar `gemini-4-hydrogen`, `gemini-2.5-pro`, etc.).
-     - `GEMINI_IMAGE_MODEL`: modelo Nano Banana para imágenes (`gemini-3.1-flash-image`, `gemini-nano-banana-2.1`, `gemini-3-pro-image`, etc.).
-   - **Credenciales de X (Twitter)** en el [X Developer Portal](https://developer.x.com/):
-     - Crea una App con permisos **Read and Write** (OAuth 1.0a) y genera `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET`.
-   - **`DRY_RUN`**: déjalo en `true` para probar todo el flujo localmente sin publicar todavía en X; cámbialo a `false` cuando quieras publicación real.
-
-## Ejecución
-
-Activa el entorno virtual o ejecuta directamente con el Python del `venv`:
+Desacoplada del Crew (compatible con Free Tier: sube media vía API v1.1 y publica el tweet vía API v2 con `tweepy`):
 
 ```powershell
-# Prueba segura sin publicar en X (recomendado la primera vez)
-.\venv\Scripts\python.exe main.py --dry-run
+# Validar sin publicar
+.\venv\Scripts\python.exe publish_x.py --imagen output/infografia_cursed_YYYYMMDD_HHMMSS.png --desde-guion --dry-run
 
-# Elegir un tema concreto
-.\venv\Scripts\python.exe main.py --tema "café y croissants" --dry-run
+# Publicar tras aprobar en Telegram (usando el caption guardado en output/ultimo_guion.json)
+.\venv\Scripts\python.exe publish_x.py --imagen output/infografia_cursed_YYYYMMDD_HHMMSS.png --desde-guion
 
-# Publicación real en X (asegúrate de tener DRY_RUN=false en .env)
-.\venv\Scripts\python.exe main.py
+# O especificando texto manual
+.\venv\Scripts\python.exe publish_x.py --imagen output/infografia_cursed_YYYYMMDD_HHMMSS.png --texto "Tu texto aquí"
 ```
 
-Las imágenes generadas y los últimos textos se guardan en `output/`.
+## Instalación y ejecución
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m playwright install chromium
+
+# Generar borrador y enviarlo a Telegram
+.\venv\Scripts\python.exe main.py
+.\venv\Scripts\python.exe main.py --tema "reuniones de trabajo innecesarias" --formato portrait
+```

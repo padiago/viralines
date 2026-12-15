@@ -7,7 +7,7 @@ from crewai import Agent, LLM
 from tools import (
     enviar_telegram,
     generar_imagen_nano_banana,
-    publicar_en_twitter,
+    renderizar_infografia_html,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -38,11 +38,11 @@ class ViralAgents:
         with open(agents_path, "r", encoding="utf-8") as file:
             self.config = yaml.safe_load(file)
 
-    def matematico_agent(self) -> Agent:
+    def guionista_cursed_agent(self) -> Agent:
         return Agent(
-            role=self.config["matematico"]["role"],
-            goal=self.config["matematico"]["goal"],
-            backstory=self.config["matematico"]["backstory"],
+            role=self.config["guionista_cursed"]["role"],
+            goal=self.config["guionista_cursed"]["goal"],
+            backstory=self.config["guionista_cursed"]["backstory"],
             verbose=True,
             allow_delegation=False,
             llm=self.llm,
@@ -59,23 +59,24 @@ class ViralAgents:
             tools=[generar_imagen_nano_banana],
         )
 
-    def redactor_social_agent(self) -> Agent:
+    def maquetador_editorial_agent(self) -> Agent:
         return Agent(
-            role=self.config["redactor_social"]["role"],
-            goal=self.config["redactor_social"]["goal"],
-            backstory=self.config["redactor_social"]["backstory"],
+            role=self.config["maquetador_editorial"]["role"],
+            goal=self.config["maquetador_editorial"]["goal"],
+            backstory=self.config["maquetador_editorial"]["backstory"],
             verbose=True,
             allow_delegation=False,
             llm=self.llm,
+            tools=[renderizar_infografia_html],
         )
 
-    def publicador_twitter_agent(self) -> Agent:
+    def notificador_telegram_agent(self) -> Agent:
         return Agent(
-            role=self.config["publicador_twitter"]["role"],
-            goal=self.config["publicador_twitter"]["goal"],
-            backstory=self.config["publicador_twitter"]["backstory"],
+            role=self.config["notificador_telegram"]["role"],
+            goal=self.config["notificador_telegram"]["goal"],
+            backstory=self.config["notificador_telegram"]["backstory"],
             verbose=True,
             allow_delegation=False,
             llm=self.llm,
-            tools=[publicar_en_twitter, enviar_telegram],
+            tools=[enviar_telegram],
         )

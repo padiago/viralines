@@ -3,6 +3,8 @@ from pathlib import Path
 import yaml
 from crewai import Task
 
+from models import InfografiaCursed
+
 BASE_DIR = Path(__file__).resolve().parent
 
 
@@ -12,34 +14,35 @@ class ViralTasks:
         with open(tasks_path, "r", encoding="utf-8") as file:
             self.config = yaml.safe_load(file)
 
-    def task_inventar_problema(self, agent) -> Task:
+    def task_crear_guion_cursed(self, agent) -> Task:
         return Task(
-            description=self.config["inventar_problema"]["description"],
-            expected_output=self.config["inventar_problema"]["expected_output"],
+            description=self.config["crear_guion_cursed"]["description"],
+            expected_output=self.config["crear_guion_cursed"]["expected_output"],
             agent=agent,
+            output_pydantic=InfografiaCursed,
+            output_file=str(BASE_DIR / "output" / "ultimo_guion.json"),
         )
 
-    def task_crear_imagen_viral(self, agent, context_task) -> Task:
+    def task_generar_ilustracion_limpia(self, agent, context_task) -> Task:
         return Task(
-            description=self.config["crear_imagen_viral"]["description"],
-            expected_output=self.config["crear_imagen_viral"]["expected_output"],
+            description=self.config["generar_ilustracion_limpia"]["description"],
+            expected_output=self.config["generar_ilustracion_limpia"]["expected_output"],
             agent=agent,
             context=[context_task],
         )
 
-    def task_redactar_tuit(self, agent, context_tasks) -> Task:
+    def task_renderizar_infografia_final(self, agent, context_tasks) -> Task:
         return Task(
-            description=self.config["redactar_tuit"]["description"],
-            expected_output=self.config["redactar_tuit"]["expected_output"],
+            description=self.config["renderizar_infografia_final"]["description"],
+            expected_output=self.config["renderizar_infografia_final"]["expected_output"],
             agent=agent,
             context=context_tasks,
-            output_file=str(BASE_DIR / "output" / "ultimo_tuit.txt"),
         )
 
-    def task_publicar_tuit(self, agent, context_tasks) -> Task:
+    def task_enviar_borrador_telegram(self, agent, context_tasks) -> Task:
         return Task(
-            description=self.config["publicar_tuit"]["description"],
-            expected_output=self.config["publicar_tuit"]["expected_output"],
+            description=self.config["enviar_borrador_telegram"]["description"],
+            expected_output=self.config["enviar_borrador_telegram"]["expected_output"],
             agent=agent,
             context=context_tasks,
             output_file=str(BASE_DIR / "output" / "ultimo_reporte.txt"),
