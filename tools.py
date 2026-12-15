@@ -44,12 +44,12 @@ def _resolve_image_path(ruta_imagen: str | Path) -> Path:
     return candidate
 
 
-@tool("Generador de Imagenes Nano Banana")
+@tool("Nano Banana Image Generator")
 def generar_imagen_nano_banana(prompt: str) -> str:
-    """Genera únicamente la ilustración central limpia (sin texto) usando Nano Banana (Google Gemini Image) y la guarda localmente."""
+    """Generates ONLY the clean central illustration (no text) using Nano Banana (Google Gemini Image) and saves it locally."""
     api_key = _get_gemini_api_key()
     if not api_key:
-        return "Error: Falta GEMINI_API_KEY o GOOGLE_API_KEY en el archivo .env."
+        return "Error: Missing GEMINI_API_KEY or GOOGLE_API_KEY in .env."
 
     model_name = (os.getenv("GEMINI_IMAGE_MODEL") or "gemini-3.1-flash-image").strip()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -58,7 +58,7 @@ def generar_imagen_nano_banana(prompt: str) -> str:
     if "no text" not in clean_prompt.lower():
         clean_prompt = f"{clean_prompt}.{_NO_TEXT_GUARDRAIL}"
 
-    print(f"🎨 Generando ilustración limpia con Nano Banana ({model_name}): {clean_prompt[:75]}...")
+    print(f"🎨 Generating clean illustration with Nano Banana ({model_name}): {clean_prompt[:75]}...")
 
     try:
         client = genai.Client(api_key=api_key)
@@ -75,7 +75,7 @@ def generar_imagen_nano_banana(prompt: str) -> str:
             parts = response.candidates[0].content.parts
 
         if not parts:
-            return "Error: Nano Banana no devolvió contenido en la respuesta."
+            return "Error: Nano Banana returned no content in the response."
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -92,23 +92,23 @@ def generar_imagen_nano_banana(prompt: str) -> str:
                 filepath.write_bytes(raw_bytes)
                 rel_path = filepath.relative_to(BASE_DIR).as_posix()
                 return (
-                    f"Ilustración limpia generada exitosamente con Nano Banana y guardada en: {rel_path}"
+                    f"Clean illustration generated successfully with Nano Banana and saved to: {rel_path}"
                 )
 
-        return "Error: La respuesta de Nano Banana no contenía ninguna imagen."
+        return "Error: Nano Banana response contained no image data."
 
     except Exception as exc:
-        return f"Error al generar ilustración con Nano Banana ({model_name}): {exc}"
+        return f"Error generating illustration with Nano Banana ({model_name}): {exc}"
 
 
-@tool("Renderizador de Infografia Editorial")
+@tool("Editorial Infographic Renderer")
 def renderizar_infografia_html(
     titulo: str,
     subtitulo: str,
     etiquetas: list[str],
     ruta_imagen_limpia: str,
 ) -> str:
-    """Maqueta título, subtítulo, etiquetas y la ilustración limpia en HTML+CSS y renderiza el PNG final con Playwright."""
+    """Lays out the title, subtitle, labels, and clean illustration in HTML+CSS and renders the final PNG with Playwright."""
     parsed_labels: list[str]
     if isinstance(etiquetas, str):
         try:
@@ -121,7 +121,7 @@ def renderizar_infografia_html(
 
     if not (3 <= len(parsed_labels) <= 4):
         return (
-            f"Error: Se requieren entre 3 y 4 etiquetas para la infografía (recibidas: {len(parsed_labels)})."
+            f"Error: Infographic requires 3 to 4 labels (received: {len(parsed_labels)})."
         )
 
     formato = (os.getenv("INFOGRAPHIC_FORMAT") or "portrait").strip().lower()
@@ -137,22 +137,22 @@ def renderizar_infografia_html(
             formato=formato,
         )
         rel_path = final_path.relative_to(BASE_DIR).as_posix()
-        return f"Infografía final renderizada con Playwright y guardada en: {rel_path}"
+        return f"Final infographic rendered with Playwright and saved to: {rel_path}"
     except Exception as exc:
-        return f"Error al renderizar la infografía con Playwright: {exc}"
+        return f"Error rendering infographic with Playwright: {exc}"
 
 
 def enviar_foto_telegram(ruta_imagen: str | Path, texto_caption: str) -> str:
-    """Envía una foto local con texto informativo a Telegram si hay credenciales configuradas."""
+    """Sends a local PNG image with an informative caption to Telegram if configured."""
     token = (os.getenv("TELEGRAM_TOKEN") or "").strip()
     chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
 
     if not token or not chat_id:
-        return "Telegram no configurado; notificación con foto omitida."
+        return "Telegram not configured; photo notification skipped."
 
     img_path = _resolve_image_path(ruta_imagen)
     if not img_path.is_file():
-        return f"Error: No se encontró la imagen '{ruta_imagen}' para enviar a Telegram."
+        return f"Error: Image '{ruta_imagen}' not found for Telegram notification."
 
     url = f"https://api.telegram.org/bot{token}/sendPhoto"
     caption = texto_caption.strip()[:1020]
@@ -164,20 +164,20 @@ def enviar_foto_telegram(ruta_imagen: str | Path, texto_caption: str) -> str:
             resp = requests.post(url, data=payload, files=files, timeout=30)
 
         if resp.status_code == 200:
-            return "Notificación con foto enviada a Telegram con éxito."
-        return f"Error Telegram ({resp.status_code}): {resp.text}"
+            return "Telegram photo notification sent successfully."
+        return f"Telegram error ({resp.status_code}): {resp.text}"
 
     except Exception as exc:
-        return f"Error enviando foto a Telegram: {exc}"
+        return f"Error sending Telegram photo: {exc}"
 
 
 def enviar_texto_telegram(mensaje: str) -> str:
-    """Envía un mensaje de texto simple a Telegram (p. ej. alertas de fallo de QA)."""
+    """Sends a plain text message to Telegram (e.g., QA failure alerts)."""
     token = (os.getenv("TELEGRAM_TOKEN") or "").strip()
     chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
 
     if not token or not chat_id:
-        return "Telegram no configurado; alerta de texto omitida."
+        return "Telegram not configured; text alert skipped."
 
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     payload = {"chat_id": chat_id, "text": mensaje.strip()[:4000]}
@@ -185,13 +185,13 @@ def enviar_texto_telegram(mensaje: str) -> str:
     try:
         resp = requests.post(url, data=payload, timeout=30)
         if resp.status_code == 200:
-            return "Alerta de texto enviada a Telegram con éxito."
-        return f"Error Telegram ({resp.status_code}): {resp.text}"
+            return "Telegram text alert sent successfully."
+        return f"Telegram error ({resp.status_code}): {resp.text}"
     except Exception as exc:
-        return f"Error enviando texto a Telegram: {exc}"
+        return f"Error sending Telegram text alert: {exc}"
 
 
-@tool("Notificador de Telegram")
+@tool("Telegram Notifier")
 def enviar_telegram(ruta_imagen: str, texto_caption: str) -> str:
-    """Herramienta CrewAI para enviar una imagen PNG local y un texto a Telegram."""
+    """CrewAI tool wrapper to send a local PNG image and caption to Telegram."""
     return enviar_foto_telegram(ruta_imagen, texto_caption)

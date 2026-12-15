@@ -1,52 +1,57 @@
 crear_guion_cursed:
   description: >
-    Crea el concepto completo de una infografía cursed / diagrama absurdo / consejo inútil
-    sobre el tema "{tema}" (si dice "aleatorio", inventa un tema cotidiano relatable como
-    productividad falsa, reuniones de trabajo, dormir tarde, café, relaciones modernas,
-    ahorro imposible o supervivencia adulta).
+    Create the full concept for a cursed infographic / absurd diagram / useless advice
+    poster in natural, sharp, dry-humor ENGLISH on the topic "{tema}" (if it says
+    "random" or "aleatorio", invent a painfully relatable everyday topic such as fake
+    productivity, pointless work meetings, revenge bedtime procrastination, caffeine
+    dependency, modern dating, impossible budgeting, or bare-minimum adulthood).
 
-    Feedback de auditoría QA de intentos anteriores (si existe, corrígelo estrictamente):
+    Visual QA feedback from previous attempts (if present, strictly fix it):
     {feedback_qa}
 
-    Requisitos obligatorios para cada campo del JSON estructurado:
-    1. titulo: Corto, serio en apariencia pero absurdo (máx. ~55 caracteres para que nunca se corte).
-    2. subtitulo: Bajada irónica en tono de manual oficial o estudio técnico (1 frase breve).
-    3. etiquetas: Exactamente 3 o 4 etiquetas/puntos cortos y muy irónicos para el diagrama
-       (cada punto de 4 a 10 palabras, directo y gracioso, para garantizar maquetación limpia).
-    4. prompt_imagen_limpia: Prompt en INGLÉS para Nano Banana describiendo SOLO la
-       ilustración central que acompañará al diagrama.
-       - Estilo: clean flat vector or minimalist editorial illustration, crisp lines,
-         muted vintage palette with one bold accent color, plain solid light warm neutral background.
-       - REGLA ABSOLUTA: Indica explícitamente "NO text, NO letters, NO numbers, NO labels,
-         NO typography, NO watermarks". La imagen NO debe contener texto de ningún tipo.
-    5. caption_x: Tuit corto, ácido y provocativo en español para X (máximo 260 caracteres)
-       que complemente la infografía e incite a compartir o citar (1-2 hashtags opcionales).
+    Mandatory requirements for every field of the structured JSON output:
+    1. titulo: Short, deadpan, serious-sounding yet absurd English title (max ~55 characters
+       so it never wraps awkwardly or clips).
+    2. subtitulo: Brief ironic subtitle in natural English, styled like an official manual
+       or scientific study (1 concise sentence).
+    3. etiquetas: Exactly 3 or 4 short, punchy, deadpan diagram labels/points in English
+       (4 to 10 words each, crisp and witty so the editorial layout stays clean).
+    4. prompt_imagen_limpia: Detailed ENGLISH prompt for Nano Banana describing ONLY the
+       central illustration that accompanies the diagram.
+       - Style: clean flat vector or minimalist editorial illustration, crisp lines,
+         muted vintage palette with one bold accent color, plain solid warm light neutral background.
+       - ABSOLUTE RULE: Explicitly state "NO text, NO letters, NO numbers, NO labels,
+         NO typography, NO watermarks". The illustration must contain ZERO text of any kind.
+    5. caption_x: Short, punchy, dry-humor English post caption for X (Twitter).
+       - STRICT maximum length: 240 characters (well under X's 280-char limit).
+       - STRICT rule: NO hashtags (#) anywhere in the caption.
+       - Sound natural, witty, and human — never spammy or overly salesy.
   expected_output: >
-    Un objeto JSON válido conforme al esquema Pydantic InfografiaCursed con los campos:
-    titulo, subtitulo, etiquetas (3 a 4 elementos), prompt_imagen_limpia y caption_x.
+    A valid JSON object conforming to the InfografiaCursed Pydantic schema with:
+    titulo, subtitulo, etiquetas (3 to 4 English items), prompt_imagen_limpia, and
+    caption_x (English, max 240 chars, zero hashtags).
 
 generar_ilustracion_limpia:
   description: >
-    Toma el campo "prompt_imagen_limpia" del guion estructurado de la tarea anterior.
-    Ten también en cuenta el feedback de QA anterior si aplica: {feedback_qa}
-    1. Verifica que el prompt esté en inglés y deje explícito que NO debe incluir texto,
-       letras, números ni etiquetas.
-    2. OBLIGATORIO: Llama a la herramienta "Generador de Imagenes Nano Banana" con ese prompt.
-    3. Devuelve únicamente la ruta exacta del archivo de imagen generado (por ejemplo:
+    Take the "prompt_imagen_limpia" field from the structured script in the previous task.
+    Also account for any prior QA feedback if applicable: {feedback_qa}
+    1. Verify the prompt is in English and explicitly forbids text, letters, numbers, and labels.
+    2. MANDATORY: Call the tool "Nano Banana Image Generator" with that prompt.
+    3. Return only the exact file path of the generated clean illustration (for example:
        output/ilustracion_limpia_20261215_183000.png).
   expected_output: >
-    La ruta exacta del archivo de ilustración limpia generado por Nano Banana.
+    The exact local file path of the clean text-free illustration generated by Nano Banana.
 
 renderizar_infografia_final:
   description: >
-    Toma los campos "titulo", "subtitulo" y "etiquetas" del guion JSON de la primera tarea,
-    y la ruta exacta de la ilustración limpia de la tarea anterior.
-    1. OBLIGATORIO: Llama a la herramienta "Renderizador de Infografia Editorial" pasando:
-       - titulo: el título exacto del guion.
-       - subtitulo: el subtítulo exacto del guion.
-       - etiquetas: la lista exacta de 3 o 4 etiquetas del guion.
-       - ruta_imagen_limpia: la ruta exacta devuelta por Nano Banana.
-    2. Devuelve la ruta exacta del archivo PNG final renderizado por Playwright.
+    Take "titulo", "subtitulo", and "etiquetas" from the first task's JSON script, and
+    the exact clean illustration path from the previous task.
+    1. MANDATORY: Call the tool "Editorial Infographic Renderer" passing:
+       - titulo: exact English title from the script.
+       - subtitulo: exact English subtitle from the script.
+       - etiquetas: exact list of 3 or 4 English labels from the script.
+       - ruta_imagen_limpia: exact file path returned by Nano Banana.
+    2. Return the exact path of the final PNG rendered by Playwright.
   expected_output: >
-    La ruta exacta de la infografía PNG final renderizada con Playwright
-    (por ejemplo: output/infografia_cursed_20261215_183005.png).
+    The exact local path of the final PNG infographic rendered with Playwright
+    (for example: output/infografia_cursed_20261215_183005.png).

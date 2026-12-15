@@ -55,7 +55,7 @@ def _extract_guion(tarea_guion) -> InfografiaCursed:
     if raw_text:
         return InfografiaCursed.model_validate_json(raw_text)
 
-    raise RuntimeError("No se pudo obtener el guion estructurado InfografiaCursed.")
+    raise RuntimeError("Could not extract structured InfografiaCursed script.")
 
 
 def _extract_rendered_png(tarea_render) -> Path | None:
@@ -107,44 +107,44 @@ def _ejecutar_intento_crew(
     ruta_png_final = _extract_rendered_png(tarea_render)
     if ruta_png_final is None or not ruta_png_final.is_file():
         raise FileNotFoundError(
-            "El maquetador no generó ningún archivo PNG final renderizado con Playwright."
+            "Layout designer did not produce a final PNG rendered with Playwright."
         )
 
     return guion, ruta_png_final
 
 
 def run(
-    tema: str = "aleatorio",
+    tema: str = "random",
     formato: str = "portrait",
     dry_run: bool = False,
     max_intentos: int = 3,
 ) -> dict[str, str]:
     if not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
         raise SystemExit(
-            "❌ Falta GEMINI_API_KEY (o GOOGLE_API_KEY) en el entorno/.env."
+            "❌ Missing GEMINI_API_KEY (or GOOGLE_API_KEY) in environment/.env."
         )
 
     dry_run_activo = _is_dry_run(dry_run)
     os.environ["INFOGRAPHIC_FORMAT"] = formato or "portrait"
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    modo = "DRY_RUN (sin publicar en X)" if dry_run_activo else "PRODUCCIÓN AUTÓNOMA (X + Telegram)"
+    modo = "DRY_RUN (no X publish)" if dry_run_activo else "AUTONOMOUS PRODUCTION (X + Telegram)"
     logger.info(
-        "Iniciando pipeline autónomo | Tema: %s | Formato: %s | Modo: %s | Max QA: %d",
+        "Starting autonomous pipeline | Topic: %s | Format: %s | Mode: %s | Max QA: %d",
         tema,
         os.environ["INFOGRAPHIC_FORMAT"],
         modo,
         max_intentos,
     )
 
-    feedback_qa = "Ninguno (primer intento)."
-    ultimo_motivo = "No se completó ningún intento."
+    feedback_qa = "None (first attempt)."
+    ultimo_motivo = "No attempt completed."
     guion_aprobado: InfografiaCursed | None = None
     png_aprobado: Path | None = None
     qa_final: ResultadoQA | None = None
 
     for intento in range(1, max_intentos + 1):
-        logger.info("=== Intento %d/%d ===", intento, max_intentos)
+        logger.info("=== Attempt %d/%d ===", intento, max_intentos)
         try:
             guion, ruta_png = _ejecutar_intento_crew(
                 tema=tema,
@@ -152,7 +152,7 @@ def run(
             )
             qa_result = auditar_infografia(ruta_png, guion.caption_x)
             logger.info(
-                "Resultado QA intento %d/%d -> aprobado=%s | motivo=%s",
+                "QA result attempt %d/%d -> approved=%s | reason=%s",
                 intento,
                 max_intentos,
                 qa_result.aprobado,
@@ -167,33 +167,34 @@ def run(
 
             ultimo_motivo = qa_result.motivo
             feedback_qa = (
-                f"El intento {intento} fue rechazado por auditoría visual QA. "
-                f"Motivo: {ultimo_motivo}. Corrige este problema en el nuevo guion "
-                f"y asegúrate de que los textos sean cortos y la ilustración esté libre de errores."
+                f"Attempt {intento} was rejected by visual QA. "
+                f"Reason: {ultimo_motivo}. Strictly fix this issue in the new script, "
+                "keep all copy concise in dry-humor English with no hashtags in caption_x, "
+                "and ensure the central illustration is completely free of text or artifacts."
             )
         except Exception as exc:
-            ultimo_motivo = f"Error técnico en el intento {intento}: {exc}"
-            logger.exception("Fallo en el intento %d/%d: %s", intento, max_intentos, exc)
+            ultimo_motivo = f"Technical error on attempt {intento}: {exc}"
+            logger.exception("Failure on attempt %d/%d: %s", intento, max_intentos, exc)
             feedback_qa = (
-                f"El intento {intento} falló técnicamente ({exc}). "
-                "Genera un concepto limpio y asegúrate de completar todas las herramientas."
+                f"Attempt {intento} failed technically ({exc}). "
+                "Generate a clean English concept and make sure every tool runs cleanly."
             )
 
     if guion_aprobado is None or png_aprobado is None or qa_final is None:
         alerta = (
-            f"⚠️ Infografía cancelada tras {max_intentos} intentos fallidos de QA visual "
-            f"(NO se publicó en X).\nÚltimo motivo: {ultimo_motivo}"
+            f"⚠️ Infographic canceled after {max_intentos} failed visual QA attempts "
+            f"(NOT published on X).\nLast reason: {ultimo_motivo}"
         )
         logger.error(alerta)
         estado_tg = enviar_texto_telegram(alerta)
-        logger.info("Telegram (alerta de fallo): %s", estado_tg)
+        logger.info("Telegram (failure alert): %s", estado_tg)
         return {
             "status": "failed_qa",
             "motivo": ultimo_motivo,
             "telegram": estado_tg,
         }
 
-    # QA aprobado -> publicar en X (o simular en DRY_RUN) y enviar aviso informativo a Telegram
+    # QA approved -> publish to X (or simulate in DRY_RUN) and notify Telegram
     pub_result = publicar_en_x(
         ruta_imagen=png_aprobado,
         texto=guion_aprobado.caption_x,
@@ -202,18 +203,18 @@ def run(
 
     if pub_result["status"] == "published":
         tweet_url = pub_result["url"]
-        mensaje_telegram = f"Publicado en X: {tweet_url}"
-        logger.info("Publicado en X con éxito: %s", tweet_url)
+        mensaje_telegram = f"Published on X: {tweet_url}"
+        logger.info("Published on X successfully: %s", tweet_url)
     else:
         mensaje_telegram = (
-            f"[DRY_RUN] Infografía aprobada por QA visual (NO publicada en X).\n"
+            f"[DRY_RUN] Infographic approved by visual QA (NOT published on X).\n"
             f"QA: {qa_final.motivo}\n"
             f"Caption: {guion_aprobado.caption_x}"
         )
-        logger.info("Modo DRY_RUN completado. Imagen aprobada: %s", png_aprobado.as_posix())
+        logger.info("DRY_RUN complete. Approved image: %s", png_aprobado.as_posix())
 
     estado_tg = enviar_foto_telegram(png_aprobado, mensaje_telegram)
-    logger.info("Telegram (notificación informativa): %s", estado_tg)
+    logger.info("Telegram (status notification): %s", estado_tg)
 
     return {
         "status": pub_result["status"],
@@ -227,29 +228,29 @@ def run(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Máquina autónoma de infografías cursed (CrewAI + Gemini + Nano Banana + Playwright + QA + X + Telegram)."
+        description="Autonomous cursed infographic generator (CrewAI + Gemini + Nano Banana + Playwright + QA + X + Telegram)."
     )
     parser.add_argument(
         "--tema",
-        default=(os.getenv("CURSED_TEMA") or "aleatorio").strip(),
-        help="Tema irónico para la infografía (por defecto: aleatorio)",
+        default=(os.getenv("CURSED_TEMA") or "random").strip(),
+        help="Optional topic for the infographic (default: random)",
     )
     parser.add_argument(
         "--formato",
         choices=["portrait", "square"],
         default=(os.getenv("INFOGRAPHIC_FORMAT") or "portrait").strip(),
-        help="Dimensiones del PNG final: portrait (1080x1350) o square (1080x1080)",
+        help="Final PNG dimensions: portrait (1080x1350) or square (1080x1080)",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Ejecuta Crew + Playwright + QA sin publicar en X (también activable con DRY_RUN=true)",
+        help="Run Crew + Playwright + QA without posting to X (also via DRY_RUN=true)",
     )
     parser.add_argument(
         "--max-intentos",
         type=int,
         default=3,
-        help="Número máximo de intentos del bucle de QA visual (por defecto: 3)",
+        help="Maximum visual QA loop attempts (default: 3)",
     )
     args = parser.parse_args()
 

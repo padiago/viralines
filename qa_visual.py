@@ -1,4 +1,4 @@
-"""Auditoría visual multimodal automática con Google Gemini (QA Loop)."""
+"""Automated multimodal visual QA auditing with Google Gemini."""
 
 import json
 import logging
@@ -16,19 +16,19 @@ load_dotenv(BASE_DIR / ".env")
 
 logger = logging.getLogger(__name__)
 
-_QA_PROMPT_TEMPLATE = """Eres un director de arte y editor jefe extremadamente exigente auditando una infografía cursed antes de publicarla automáticamente en X (Twitter).
+_QA_PROMPT_TEMPLATE = """You are a demanding art director and senior comedy editor auditing a cursed editorial infographic before it is automatically published to X (Twitter).
 
-Caption propuesto para X:
+Proposed X caption:
 \"\"\"{caption_x}\"\"\"
 
-Inspecciona con lupa la imagen adjunta y evalúa estrictamente estos 3 criterios:
-1. Maquetación y tipografía: ¿Algún texto (título, subtítulo o etiquetas) aparece cortado, desbordado, solapado, apretado o ilegible?
-2. Calidad de la ilustración central: ¿Tiene artefactos visuales graves, deformidades grotescas no intencionales o texto/letras/números rotos o incrustados dentro de la ilustración generada por IA?
-3. Sentido y humor: ¿El concepto/chiste tiene sentido, se entiende en segundos y encaja bien con el caption propuesto?
+Inspect the attached PNG image closely and strictly evaluate these 3 criteria:
+1. Typography & Layout: Is any text (title, subtitle, or diagram labels) clipped, overflowing, overlapping, cramped, or illegible?
+2. Central Illustration Quality: Does the central AI illustration have severe visual artifacts, unintentional grotesque distortions, or garbled/unwanted text, letters, or numbers embedded inside the artwork?
+3. Comedy, Language & Caption Fit: Is all copy in natural, sharp, dry-humor English? Does the joke/diagram make instant sense and pair well with the caption? Also verify the caption is punchy (<= 240 characters) and contains NO hashtags (#).
 
-Reglas de decisión:
-- Devuelve aprobado=true SOLO si cumple correctamente los 3 criterios y está lista para publicar sin vergüenza.
-- Devuelve aprobado=false ante cualquier fallo claro en alguno de los 3 criterios, explicando en 'motivo' exactamente qué falló y cómo corregirlo en el siguiente intento.
+Decision rules:
+- Return aprobado=true ONLY if all 3 criteria pass cleanly and the post is ready to publish as-is.
+- Return aprobado=false for any clear defect in any criterion, explaining in 'motivo' (in English) exactly what failed and how to fix it on the next attempt.
 """
 
 
@@ -68,18 +68,18 @@ def auditar_infografia(
     ruta_imagen: str | Path,
     caption_x: str,
 ) -> ResultadoQA:
-    """Evalúa con Gemini multimodal si la infografía PNG final es apta para publicar en X."""
+    """Evaluates with multimodal Gemini whether the rendered PNG infographic is ready for X."""
     api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
     if not api_key:
         raise RuntimeError(
-            "Falta GEMINI_API_KEY (o GOOGLE_API_KEY) para ejecutar la auditoría visual."
+            "Missing GEMINI_API_KEY (or GOOGLE_API_KEY) for visual QA auditing."
         )
 
     img_path = _resolve_image_path(ruta_imagen)
     if not img_path.is_file():
         return ResultadoQA(
             aprobado=False,
-            motivo=f"No se encontró el archivo PNG final para auditar: {ruta_imagen}",
+            motivo=f"Rendered PNG file not found for QA audit: {ruta_imagen}",
         )
 
     raw_bytes = img_path.read_bytes()
@@ -87,7 +87,7 @@ def auditar_infografia(
     model_name = _get_qa_model()
     prompt = _QA_PROMPT_TEMPLATE.format(caption_x=caption_x.strip())
 
-    logger.info("Ejecutando QA visual con %s sobre %s", model_name, img_path.as_posix())
+    logger.info("Running visual QA with %s on %s", model_name, img_path.as_posix())
 
     client = genai.Client(api_key=api_key)
     response = client.models.generate_content(
@@ -111,7 +111,7 @@ def auditar_infografia(
     if not raw_text:
         return ResultadoQA(
             aprobado=False,
-            motivo="Gemini QA devolvió una respuesta vacía; se rechaza por seguridad.",
+            motivo="Gemini visual QA returned an empty response; rejecting as a precaution.",
         )
 
     data = json.loads(raw_text)

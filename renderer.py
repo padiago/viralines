@@ -43,10 +43,10 @@ def build_infographic_html(
     image_data_uri: str,
     width: int = 1080,
     height: int = 1350,
-    badge_text: str = "GUÍA TÉCNICA NO SOLICITADA · FIG. 01",
-    footer_note: str = "FUENTE: EXPERIENCIA PROPIA Y DECISIONES CUESTIONABLES",
+    badge_text: str = "UNSOLICITED TECHNICAL GUIDE · FIG. 01",
+    footer_note: str = "SOURCE: PERSONAL EXPERIENCE & QUESTIONABLE DECISIONS",
 ) -> str:
-    """Construye el HTML+CSS editorial para renderizar la infografía cursed."""
+    """Builds the editorial HTML+CSS layout to render the cursed infographic."""
     safe_titulo = html.escape(titulo.strip())
     safe_subtitulo = html.escape(subtitulo.strip())
     safe_badge = html.escape(badge_text)
@@ -73,7 +73,7 @@ def build_infographic_html(
     section_gap = "24px" if is_square else "32px"
 
     return f"""<!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width={width}, initial-scale=1.0" />
@@ -256,14 +256,14 @@ def build_infographic_html(
       <header class="header">
         <div class="meta-row">
           <div class="badge"><span class="dot"></span>{safe_badge}</div>
-          <div class="edition">EDICIÓN VERIFICADA (MÁS O MENOS)</div>
+          <div class="edition">PEER-REVIEWED (ALLEGEDLY)</div>
         </div>
         <h1 class="title">{safe_titulo}</h1>
         <p class="subtitle">{safe_subtitulo}</p>
       </header>
 
       <section class="visual-stage">
-        <img src="{image_data_uri}" alt="Ilustración central del diagrama" />
+        <img src="{image_data_uri}" alt="Central diagram illustration" />
       </section>
 
       <section class="labels-grid">
@@ -272,7 +272,7 @@ def build_infographic_html(
 
       <footer class="footer">
         <span>{safe_footer}</span>
-        <span>ARCHIVO DIAGRAMÁTICO</span>
+        <span>DIAGRAMMATIC ARCHIVE</span>
       </footer>
     </main>
   </div>
@@ -289,7 +289,7 @@ def renderizar_infografia(
     formato: Literal["portrait", "square"] = "portrait",
     output_path: str | Path | None = None,
 ) -> Path:
-    """Renderiza la infografía HTML+CSS con Playwright (Chromium headless) a un PNG local."""
+    """Renders the HTML+CSS infographic with headless Playwright Chromium into a local PNG."""
     img_path = Path(str(ruta_imagen_limpia).strip().strip('"').strip("'"))
     if not img_path.is_file():
         rel_candidate = BASE_DIR / img_path
@@ -297,7 +297,7 @@ def renderizar_infografia(
             img_path = rel_candidate
         else:
             raise FileNotFoundError(
-                f"No se encontró la ilustración limpia en: {ruta_imagen_limpia}"
+                f"Clean illustration not found at: {ruta_imagen_limpia}"
             )
 
     width, height = FORMATS.get(formato, FORMATS["portrait"])

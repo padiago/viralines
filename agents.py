@@ -16,7 +16,7 @@ def _build_gemini_llm() -> LLM:
     api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
     if not api_key:
         raise RuntimeError(
-            "Falta GEMINI_API_KEY (o GOOGLE_API_KEY) en el archivo .env para conectar con Google Gemini."
+            "Missing GEMINI_API_KEY (or GOOGLE_API_KEY) in .env to connect to Google Gemini."
         )
 
     raw_model = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
