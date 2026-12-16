@@ -4,11 +4,12 @@ import logging
 import os
 import re
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from crewai import Crew, Process
 from dotenv import load_dotenv
+from PIL import Image
 
 from agents import ViralAgents
 from models import InfografiaCursed, ResultadoQA
@@ -21,6 +22,8 @@ from tools import enviar_foto_telegram, enviar_texto_telegram
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"
 HISTORY_FILE = BASE_DIR / "history.json"
+IG_QUEUE_DIR = BASE_DIR / "ig_queue"
+IG_QUEUE_FILE = IG_QUEUE_DIR / "queue.json"
 MAX_HISTORY_CONTEXT = 50
 load_dotenv(BASE_DIR / ".env", override=True)
 
@@ -130,6 +133,47 @@ def _append_history(
         encoding="utf-8",
     )
     logger.info("Logged published topic to %s (total entries: %d)", history_path.name, len(entries))
+
+
+def _enqueue_for_instagram(
+    png_path: Path,
+    guion: InfografiaCursed,
+    queue_dir: Path = IG_QUEUE_DIR,
+) -> Path:
+    """Converts the approved PNG to RGB JPG (quality=92) and appends its title to ig_queue/queue.json."""
+    queue_dir.mkdir(parents=True, exist_ok=True)
+    queue_file = queue_dir / "queue.json"
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    jpg_filename = f"{timestamp}_infografia.jpg"
+    jpg_path = queue_dir / jpg_filename
+
+    with Image.open(png_path) as img:
+        rgb_img = img.convert("RGB")
+        rgb_img.save(jpg_path, format="JPEG", quality=92, optimize=True)
+
+    queue_entries: list = []
+    if queue_file.is_file():
+        try:
+            loaded = json.loads(queue_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                queue_entries = loaded
+        except Exception as exc:
+            logger.warning("Could not parse %s (%s); resetting queue list.", queue_file.name, exc)
+
+    queue_entries.append(
+        {
+            "file": jpg_filename,
+            "date": date.today().isoformat(),
+            "titulo": guion.titulo,
+        }
+    )
+    queue_file.write_text(
+        json.dumps(queue_entries, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    logger.info("Queued %s for weekly Instagram carousel (queue size: %d)", jpg_filename, len(queue_entries))
+    return jpg_path
 
 
 def _ejecutar_intento_crew(
@@ -269,6 +313,7 @@ def run(
 
     if not dry_run_activo and pub_result["status"] == "published":
         _append_history(guion_aprobado)
+        _enqueue_for_instagram(png_aprobado, guion_aprobado)
         tweet_url = pub_result["url"]
         mensaje_telegram = f"Published on X: {tweet_url}"
         logger.info("Published on X successfully: %s", tweet_url)

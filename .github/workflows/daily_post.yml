@@ -91,22 +91,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Commit and push updated history.json
+      - name: Commit and push updated history.json and ig_queue/
         if: steps.run_pipeline.outcome == 'success'
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || secrets.DRY_RUN || 'false' }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
-            echo "DRY_RUN is enabled; skipping history.json commit."
+            echo "DRY_RUN is enabled; skipping history.json and ig_queue/ commit."
             exit 0
           fi
-          if [ -n "$(git status --porcelain history.json)" ]; then
+          if [ -n "$(git status --porcelain history.json ig_queue)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add history.json
-            git commit -m "chore: log published topic"
+            git add history.json ig_queue
+            git commit -m "chore: log published topic and queue Instagram slide"
             git push
-            echo "Committed and pushed updated history.json."
+            echo "Committed and pushed updated history.json and ig_queue/."
           else
-            echo "No changes in history.json; skipping commit."
+            echo "No changes in history.json or ig_queue/; skipping commit."
           fi
