@@ -15,13 +15,27 @@ crear_guion_cursed:
     {feedback_qa}
 
     Mandatory requirements for every field of the structured JSON output:
-    1. titulo: Short, deadpan, serious-sounding yet absurd English title (max ~55 characters
+    1. plantilla: Choose the editorial layout template that BEST amplifies the joke.
+       Actively vary templates across runs — do NOT default to "steps_grid" every time:
+       - "steps_grid": 4 numbered steps or deadpan rules in a 2x2 grid.
+       - "matrix_2x2": 2x2 quadrant matrix with X/Y axes (ideal for ironic trade-offs,
+         corporate alignment charts, effort vs. usefulness, or delusion vs. reality).
+       - "flowchart": 4-stage escalating decision flow connected by arrows (ideal for
+         spiraling bad decisions, procrastination chains, or inevitable outcomes).
+    2. titulo: Short, deadpan, serious-sounding yet absurd English title (max ~55 characters
        so it never wraps awkwardly or clips).
-    2. subtitulo: Brief ironic subtitle in natural English, styled like an official manual
+    3. subtitulo: Brief ironic subtitle in natural English, styled like an official manual
        or scientific study (1 concise sentence).
-    3. etiquetas: Exactly 3 or 4 short, punchy, deadpan diagram labels/points in English
-       (4 to 10 words each, crisp and witty so the editorial layout stays clean).
-    4. prompt_imagen_limpia: Detailed ENGLISH prompt for Nano Banana describing ONLY the
+    4. etiquetas: Exactly 4 short, punchy, deadpan blocks in English (4 to 10 words each,
+       crisp and witty so the editorial layout never overflows):
+       - If plantilla == "matrix_2x2": order the 4 items strictly as
+         [Top-Left, Top-Right, Bottom-Left, Bottom-Right] matching the X and Y axes.
+       - If plantilla == "steps_grid" or "flowchart": order chronologically from stage 1 to 4.
+    5. Axis labels (eje_x_izq, eje_x_der, eje_y_arriba, eje_y_abajo):
+       - If plantilla == "matrix_2x2": ALL 4 fields are REQUIRED (short 1-3 word contrasting
+         labels, e.g. "Zero Effort" / "Maximum Drama" and "Socially Acceptable" / "Unhinged").
+       - If plantilla != "matrix_2x2": set all 4 axis fields to null.
+    6. prompt_imagen_limpia: Detailed ENGLISH prompt for Nano Banana describing ONLY the
        central illustration that accompanies the diagram.
        - Style: clean flat vector or minimalist editorial illustration, crisp lines,
          muted vintage palette with one bold accent color, isolated on a pure solid
@@ -30,14 +44,15 @@ crear_guion_cursed:
          solid white background (#FFFFFF), clean flat white backdrop, NO checkerboard,
          NO grid" AND explicitly state "NO text, NO letters, NO numbers, NO labels,
          NO typography, NO watermarks". The illustration must contain ZERO text of any kind.
-    5. caption_x: Short, punchy, dry-humor English post caption for X (Twitter).
+    7. caption_x: Short, punchy, dry-humor English post caption for X (Twitter).
        - STRICT maximum length: 240 characters (well under X's 280-char limit).
        - STRICT rule: NO hashtags (#) anywhere in the caption.
        - Sound natural, witty, and human — never spammy or overly salesy.
   expected_output: >
     A valid JSON object conforming to the InfografiaCursed Pydantic schema with:
-    titulo, subtitulo, etiquetas (3 to 4 English items), prompt_imagen_limpia, and
-    caption_x (English, max 240 chars, zero hashtags).
+    plantilla, titulo, subtitulo, etiquetas (4 concise English items), optional axis labels
+    (all 4 populated when plantilla is matrix_2x2), prompt_imagen_limpia, and caption_x
+    (English, max 240 chars, zero hashtags).
 
 generar_ilustracion_limpia:
   description: >
@@ -54,13 +69,17 @@ generar_ilustracion_limpia:
 
 renderizar_infografia_final:
   description: >
-    Take "titulo", "subtitulo", and "etiquetas" from the first task's JSON script, and
+    Take "plantilla", "titulo", "subtitulo", "etiquetas", and (if present) "eje_x_izq",
+    "eje_x_der", "eje_y_arriba", "eje_y_abajo" from the first task's JSON script, plus
     the exact clean illustration path from the previous task.
     1. MANDATORY: Call the tool "Editorial Infographic Renderer" passing:
        - titulo: exact English title from the script.
        - subtitulo: exact English subtitle from the script.
-       - etiquetas: exact list of 3 or 4 English labels from the script.
+       - etiquetas: exact list of 4 English blocks from the script.
        - ruta_imagen_limpia: exact file path returned by Nano Banana.
+       - plantilla: exact template name ("steps_grid", "matrix_2x2", or "flowchart").
+       - eje_x_izq, eje_x_der, eje_y_arriba, eje_y_abajo: exact axis labels if plantilla
+         is "matrix_2x2" (otherwise empty strings "").
     2. Return the exact path of the final PNG rendered by Playwright.
   expected_output: >
     The exact local path of the final PNG infographic rendered with Playwright

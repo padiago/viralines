@@ -115,8 +115,13 @@ def renderizar_infografia_html(
     subtitulo: str,
     etiquetas: list[str],
     ruta_imagen_limpia: str,
+    plantilla: str = "steps_grid",
+    eje_x_izq: str = "",
+    eje_x_der: str = "",
+    eje_y_arriba: str = "",
+    eje_y_abajo: str = "",
 ) -> str:
-    """Lays out the title, subtitle, labels, and clean illustration in HTML+CSS and renders the final PNG with Playwright."""
+    """Lays out the title, subtitle, 4 blocks, layout template (steps_grid, matrix_2x2, flowchart), optional matrix axes, and clean illustration in HTML+CSS and renders the final PNG with Playwright."""
     parsed_labels: list[str]
     if isinstance(etiquetas, str):
         try:
@@ -129,8 +134,28 @@ def renderizar_infografia_html(
 
     if not (3 <= len(parsed_labels) <= 4):
         return (
-            f"Error: Infographic requires 3 to 4 labels (received: {len(parsed_labels)})."
+            f"Error: Infographic requires 4 blocks (received: {len(parsed_labels)})."
         )
+
+    valid_templates = ("steps_grid", "matrix_2x2", "flowchart")
+    selected_template = (plantilla or "steps_grid").strip()
+    if selected_template not in valid_templates:
+        selected_template = "steps_grid"
+
+    # Fallback to output/ultimo_guion.json if matrix axes were omitted in tool call
+    if selected_template == "matrix_2x2" and not all(
+        [eje_x_izq.strip(), eje_x_der.strip(), eje_y_arriba.strip(), eje_y_abajo.strip()]
+    ):
+        guion_file = OUTPUT_DIR / "ultimo_guion.json"
+        if guion_file.is_file():
+            try:
+                guion_data = json.loads(guion_file.read_text(encoding="utf-8"))
+                eje_x_izq = eje_x_izq.strip() or str(guion_data.get("eje_x_izq") or "")
+                eje_x_der = eje_x_der.strip() or str(guion_data.get("eje_x_der") or "")
+                eje_y_arriba = eje_y_arriba.strip() or str(guion_data.get("eje_y_arriba") or "")
+                eje_y_abajo = eje_y_abajo.strip() or str(guion_data.get("eje_y_abajo") or "")
+            except Exception:
+                pass
 
     formato = (os.getenv("INFOGRAPHIC_FORMAT") or "portrait").strip().lower()
     if formato not in ("portrait", "square"):
@@ -143,9 +168,16 @@ def renderizar_infografia_html(
             etiquetas=parsed_labels,
             ruta_imagen_limpia=ruta_imagen_limpia,
             formato=formato,
+            plantilla=selected_template,
+            eje_x_izq=eje_x_izq or None,
+            eje_x_der=eje_x_der or None,
+            eje_y_arriba=eje_y_arriba or None,
+            eje_y_abajo=eje_y_abajo or None,
         )
         rel_path = final_path.relative_to(BASE_DIR).as_posix()
-        return f"Final infographic rendered with Playwright and saved to: {rel_path}"
+        return (
+            f"Final infographic ({selected_template}) rendered with Playwright and saved to: {rel_path}"
+        )
     except Exception as exc:
         return f"Error rendering infographic with Playwright: {exc}"
 

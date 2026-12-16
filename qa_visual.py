@@ -22,9 +22,9 @@ Proposed X caption:
 \"\"\"{caption_x}\"\"\"
 
 Inspect the attached PNG image closely and strictly evaluate these 3 criteria:
-1. Typography & Layout: Is any text (title, subtitle, or diagram labels) clipped, overflowing, overlapping, cramped, or illegible?
+1. Typography & Layout: Any of our 3 editorial templates is valid — a 2x2 numbered steps grid (`steps_grid`), a 2x2 quadrant matrix with X/Y axis labels (`matrix_2x2`), or a 4-stage vertical decision flowchart with arrows and a side illustration (`flowchart`). Check that NO text (title, subtitle, axis labels, connector tags, or diagram blocks) is clipped, overflowing, overlapping the illustration, cramped, or illegible.
 2. Central Illustration Quality: Does the central AI illustration have severe visual artifacts, fake grey-and-white checkerboard/grid backgrounds, unintentional grotesque distortions, or garbled/unwanted text, letters, or numbers embedded inside the artwork?
-3. Comedy, Language & Caption Fit: Is all copy in natural, sharp, dry-humor English? Does the joke/diagram make instant sense and pair well with the caption? Also verify the caption is punchy (<= 240 characters) and contains NO hashtags (#).
+3. Comedy, Language & Caption Fit: Is all copy in natural, sharp, dry-humor English? Does the joke/diagram make instant sense (including axis logic if it's a 2x2 matrix, or progression logic if it's a flowchart) and pair well with the caption? Also verify the caption is punchy (<= 240 characters) and contains NO hashtags (#).
 
 Decision rules:
 - Return aprobado=true ONLY if all 3 criteria pass cleanly and the post is ready to publish as-is.
