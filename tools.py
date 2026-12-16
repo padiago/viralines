@@ -13,6 +13,7 @@ from telegram_utils import enviar_foto_telegram, enviar_texto_telegram
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"
+LAST_ILLUSTRATION_FILE = OUTPUT_DIR / "ultima_ilustracion.json"
 
 load_dotenv(BASE_DIR / ".env")
 
@@ -99,6 +100,10 @@ def generar_imagen_nano_banana(prompt: str) -> str:
                 filepath = OUTPUT_DIR / f"ilustracion_limpia_{timestamp}{ext}"
                 filepath.write_bytes(raw_bytes)
                 rel_path = filepath.relative_to(BASE_DIR).as_posix()
+                LAST_ILLUSTRATION_FILE.write_text(
+                    json.dumps({"ruta_ilustracion": rel_path}, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
                 return (
                     f"Clean illustration generated successfully with Nano Banana and saved to: {rel_path}"
                 )
@@ -107,6 +112,27 @@ def generar_imagen_nano_banana(prompt: str) -> str:
 
     except Exception as exc:
         return f"Error generating illustration with Nano Banana ({model_name}): {exc}"
+
+
+def reset_last_illustration() -> None:
+    """Clears the pointer to the last generated Nano Banana illustration."""
+    if LAST_ILLUSTRATION_FILE.exists():
+        LAST_ILLUSTRATION_FILE.unlink()
+
+
+def get_last_illustration() -> Path | None:
+    """Returns the path of the last Nano Banana illustration if it exists on disk."""
+    if not LAST_ILLUSTRATION_FILE.is_file():
+        return None
+    try:
+        data = json.loads(LAST_ILLUSTRATION_FILE.read_text(encoding="utf-8"))
+        raw_path = str(data.get("ruta_ilustracion", "")).strip()
+        if not raw_path:
+            return None
+        candidate = _resolve_image_path(raw_path)
+        return candidate if candidate.is_file() else None
+    except Exception:
+        return None
 
 
 @tool("Editorial Infographic Renderer")

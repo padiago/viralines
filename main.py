@@ -15,9 +15,14 @@ from agents import ViralAgents
 from models import InfografiaCursed, ResultadoQA
 from publish_x import publicar_en_x
 from qa_visual import auditar_infografia
-from renderer import get_last_rendered_png, reset_last_rendered_png
+from renderer import renderizar_infografia_html, reset_last_rendered_png
 from tasks import ViralTasks
-from tools import enviar_foto_telegram, enviar_texto_telegram
+from tools import (
+    enviar_foto_telegram,
+    enviar_texto_telegram,
+    get_last_illustration,
+    reset_last_illustration,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"
@@ -65,13 +70,13 @@ def _extract_guion(tarea_guion) -> InfografiaCursed:
     raise RuntimeError("Could not extract structured InfografiaCursed script.")
 
 
-def _extract_rendered_png(tarea_render) -> Path | None:
-    png_path = get_last_rendered_png()
-    if png_path and png_path.is_file():
-        return png_path
+def _extract_illustration_path(tarea_ilustracion) -> Path:
+    art_path = get_last_illustration()
+    if art_path and art_path.is_file():
+        return art_path
 
-    raw_text = (getattr(getattr(tarea_render, "output", None), "raw", None) or "").strip()
-    matches = re.findall(r"[\w./\\-]+infografia_cursed_[\w-]+\.png", raw_text)
+    raw_text = (getattr(getattr(tarea_ilustracion, "output", None), "raw", None) or "").strip()
+    matches = re.findall(r"[\w./\\-]+ilustracion_limpia_[\w-]+\.(?:png|jpg|jpeg|webp)", raw_text)
     for match in reversed(matches):
         candidate = Path(match)
         if candidate.is_file():
@@ -79,7 +84,10 @@ def _extract_rendered_png(tarea_render) -> Path | None:
         rel_candidate = BASE_DIR / match
         if rel_candidate.is_file():
             return rel_candidate
-    return None
+
+    raise FileNotFoundError(
+        f"Art Director did not produce a valid Nano Banana illustration file. Raw output: {raw_text[:300]}"
+    )
 
 
 def _load_history(history_path: Path = HISTORY_FILE) -> list[dict[str, str]]:
@@ -181,24 +189,22 @@ def _ejecutar_intento_crew(
     feedback_qa: str,
     historial_temas: str,
 ) -> tuple[InfografiaCursed, Path]:
+    reset_last_illustration()
     reset_last_rendered_png()
 
     agents = ViralAgents()
     tasks = ViralTasks()
 
+    # Keep CrewAI strictly for creative steps: structured script + Nano Banana artwork
     guionista = agents.guionista_cursed_agent()
     director = agents.director_creativo_agent()
-    maquetador = agents.maquetador_editorial_agent()
 
     tarea_guion = tasks.task_crear_guion_cursed(guionista)
     tarea_ilustracion = tasks.task_generar_ilustracion_limpia(director, tarea_guion)
-    tarea_render = tasks.task_renderizar_infografia_final(
-        maquetador, [tarea_guion, tarea_ilustracion]
-    )
 
     equipo = Crew(
-        agents=[guionista, director, maquetador],
-        tasks=[tarea_guion, tarea_ilustracion, tarea_render],
+        agents=[guionista, director],
+        tasks=[tarea_guion, tarea_ilustracion],
         verbose=True,
         process=Process.sequential,
     )
@@ -212,11 +218,30 @@ def _ejecutar_intento_crew(
     )
 
     guion = _extract_guion(tarea_guion)
-    ruta_png_final = _extract_rendered_png(tarea_render)
-    if ruta_png_final is None or not ruta_png_final.is_file():
-        raise FileNotFoundError(
-            "Layout designer did not produce a final PNG rendered with Playwright."
-        )
+    ruta_ilustracion = _extract_illustration_path(tarea_ilustracion)
+
+    formato = (os.getenv("INFOGRAPHIC_FORMAT") or "portrait").strip().lower()
+    if formato not in ("portrait", "square"):
+        formato = "portrait"
+
+    logger.info(
+        "Rendering infographic deterministically via Playwright (plantilla=%s, formato=%s, art=%s)",
+        guion.plantilla,
+        formato,
+        ruta_ilustracion.as_posix(),
+    )
+    ruta_png_final = renderizar_infografia_html(
+        titulo=guion.titulo,
+        subtitulo=guion.subtitulo,
+        etiquetas=guion.etiquetas,
+        ruta_imagen_limpia=ruta_ilustracion,
+        plantilla=guion.plantilla,
+        eje_x_izq=guion.eje_x_izq,
+        eje_x_der=guion.eje_x_der,
+        eje_y_arriba=guion.eje_y_arriba,
+        eje_y_abajo=guion.eje_y_abajo,
+        formato=formato,
+    )
 
     return guion, ruta_png_final
 
