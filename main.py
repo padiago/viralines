@@ -1,8 +1,10 @@
 import argparse
+import json
 import logging
 import os
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 from crewai import Crew, Process
@@ -18,6 +20,8 @@ from tools import enviar_foto_telegram, enviar_texto_telegram
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"
+HISTORY_FILE = BASE_DIR / "history.json"
+MAX_HISTORY_CONTEXT = 50
 load_dotenv(BASE_DIR / ".env", override=True)
 
 logging.basicConfig(
@@ -75,9 +79,63 @@ def _extract_rendered_png(tarea_render) -> Path | None:
     return None
 
 
+def _load_history(history_path: Path = HISTORY_FILE) -> list[dict[str, str]]:
+    if not history_path.is_file():
+        return []
+    try:
+        data = json.loads(history_path.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            return [entry for entry in data if isinstance(entry, dict)]
+        logger.warning("%s does not contain a JSON list; ignoring.", history_path.name)
+    except Exception as exc:
+        logger.warning("Could not read %s (%s); starting with empty history.", history_path.name, exc)
+    return []
+
+
+def _format_historial_temas(
+    history_path: Path = HISTORY_FILE,
+    limit: int = MAX_HISTORY_CONTEXT,
+) -> str:
+    entries = _load_history(history_path)[-limit:]
+    if not entries:
+        return "None yet."
+
+    lines = []
+    for entry in entries:
+        fecha = str(entry.get("date", "")).strip()
+        titulo = str(entry.get("titulo", "")).strip()
+        subtitulo = str(entry.get("subtitulo", "")).strip()
+        prefix = f"[{fecha}] " if fecha else ""
+        if titulo and subtitulo:
+            lines.append(f"- {prefix}{titulo} — {subtitulo}")
+        elif titulo:
+            lines.append(f"- {prefix}{titulo}")
+    return "\n".join(lines) if lines else "None yet."
+
+
+def _append_history(
+    guion: InfografiaCursed,
+    history_path: Path = HISTORY_FILE,
+) -> None:
+    entries = _load_history(history_path)
+    entries.append(
+        {
+            "date": date.today().isoformat(),
+            "titulo": guion.titulo,
+            "subtitulo": guion.subtitulo,
+        }
+    )
+    history_path.write_text(
+        json.dumps(entries, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    logger.info("Logged published topic to %s (total entries: %d)", history_path.name, len(entries))
+
+
 def _ejecutar_intento_crew(
     tema: str,
     feedback_qa: str,
+    historial_temas: str,
 ) -> tuple[InfografiaCursed, Path]:
     reset_last_rendered_png()
 
@@ -101,7 +159,13 @@ def _ejecutar_intento_crew(
         process=Process.sequential,
     )
 
-    equipo.kickoff(inputs={"tema": tema, "feedback_qa": feedback_qa})
+    equipo.kickoff(
+        inputs={
+            "tema": tema,
+            "feedback_qa": feedback_qa,
+            "historial_temas": historial_temas,
+        }
+    )
 
     guion = _extract_guion(tarea_guion)
     ruta_png_final = _extract_rendered_png(tarea_render)
@@ -137,6 +201,7 @@ def run(
         max_intentos,
     )
 
+    historial_temas = _format_historial_temas()
     feedback_qa = "None (first attempt)."
     ultimo_motivo = "No attempt completed."
     guion_aprobado: InfografiaCursed | None = None
@@ -149,6 +214,7 @@ def run(
             guion, ruta_png = _ejecutar_intento_crew(
                 tema=tema,
                 feedback_qa=feedback_qa,
+                historial_temas=historial_temas,
             )
             qa_result = auditar_infografia(ruta_png, guion.caption_x)
             logger.info(
@@ -201,7 +267,8 @@ def run(
         dry_run=dry_run_activo,
     )
 
-    if pub_result["status"] == "published":
+    if not dry_run_activo and pub_result["status"] == "published":
+        _append_history(guion_aprobado)
         tweet_url = pub_result["url"]
         mensaje_telegram = f"Published on X: {tweet_url}"
         logger.info("Published on X successfully: %s", tweet_url)

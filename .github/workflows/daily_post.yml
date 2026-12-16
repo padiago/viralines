@@ -21,6 +21,8 @@ jobs:
   generar_y_publicar:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -88,3 +90,23 @@ jobs:
           path: output/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Commit and push updated history.json
+        if: steps.run_pipeline.outcome == 'success'
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || secrets.DRY_RUN || 'false' }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "DRY_RUN is enabled; skipping history.json commit."
+            exit 0
+          fi
+          if [ -n "$(git status --porcelain history.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add history.json
+            git commit -m "chore: log published topic"
+            git push
+            echo "Committed and pushed updated history.json."
+          else
+            echo "No changes in history.json; skipping commit."
+          fi
