@@ -1,9 +1,6 @@
 name: Daily Cursed Infographic Post
 
 on:
-  schedule:
-    # Daily at 11:00 UTC (12:00 CET / 13:00 CEST in Spain)
-    - cron: "0 11 * * *"
   workflow_dispatch:
     inputs:
       tema:
